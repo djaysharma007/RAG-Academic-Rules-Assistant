@@ -31,6 +31,9 @@ function syncHeaderHeight() {
   if (siteHeader) {
     document.documentElement.style.setProperty("--header-h", `${siteHeader.offsetHeight}px`);
   }
+  if (form) {
+    document.documentElement.style.setProperty("--ask-form-h", `${form.offsetHeight}px`);
+  }
 }
 
 function formatPageNumbers(pages, singular, plural) {
@@ -313,7 +316,8 @@ function openSource(turn, index, scrollIntoViewOnPhone) {
     const bestIdx = source.best_pdf_page
       ? Math.max(0, source.pdf_pages.indexOf(source.best_pdf_page))
       : 0;
-    showPdfPage(source, bestIdx, true);
+    const autoScroll = !PHONE_QUERY.matches || scrollIntoViewOnPhone;
+    showPdfPage(source, bestIdx, autoScroll);
   }
 
   if (scrollIntoViewOnPhone && PHONE_QUERY.matches) {
@@ -476,7 +480,12 @@ function appendTurn(question, data) {
     conversationLog.appendChild(article);
     activeTurn = turn;
     clearSourcePanel();
-    article.scrollIntoView({ behavior: "auto", block: "nearest" });
+    syncHeaderHeight();
+    const rect = article.getBoundingClientRect();
+    const availableBottom = window.innerHeight - form.offsetHeight - 16;
+    if (rect.bottom > availableBottom) {
+      window.scrollBy({ top: rect.bottom - availableBottom, behavior: "auto" });
+    }
     return;
   }
 
@@ -526,7 +535,16 @@ function appendTurn(question, data) {
   conversationLog.appendChild(article);
   activeTurn = turn;
   openSource(turn, 0, false);
-  article.scrollIntoView({ behavior: "auto", block: "nearest" });
+  syncHeaderHeight();
+  const rect = article.getBoundingClientRect();
+  const availableBottom = window.innerHeight - form.offsetHeight - 16;
+  if (rect.bottom > availableBottom) {
+    const headerBottom = PHONE_QUERY.matches ? 12 : siteHeader.offsetHeight + 12;
+    const targetDelta = rect.height <= (availableBottom - headerBottom)
+      ? rect.bottom - availableBottom
+      : rect.top - headerBottom;
+    window.scrollBy({ top: targetDelta, behavior: "auto" });
+  }
 }
 
 function openContentsSection(entry) {

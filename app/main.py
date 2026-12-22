@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, field_validator
 
 from app.answer import BUSY_MESSAGE, AnswerServiceBusyError, RulesAssistant, SourceCitation
-from app.ingest import CACHE_DIR, PDF_PATH, ROOT_DIR
+from app.ingest import CACHE_DIR, FOOTER_PREFIX, HEADER_PREFIX, PDF_PATH, ROOT_DIR
 
 PAGES_CACHE_DIR = CACHE_DIR / "pages"
 WEB_DIR = ROOT_DIR / "web"
@@ -62,10 +62,12 @@ def _extract_page_lines(page: pymupdf.Page) -> list[tuple[tuple[float, float, fl
             continue
         for line in block.get("lines", []):
             bbox = tuple(float(v) for v in line["bbox"])
-            if bbox[1] < 50 or bbox[1] > height - 60:
-                continue
             text = "".join(s.get("text", "") for s in line.get("spans", [])).strip()
             if not text or text == "•":
+                continue
+            if bbox[1] < 50 and (HEADER_PREFIX in text or re.fullmatch(r"\d{1,3}", text)):
+                continue
+            if bbox[1] > height - 60 and FOOTER_PREFIX in text:
                 continue
             lines.append((bbox, text))
     lines.sort(key=lambda item: (round(item[0][1], 1), item[0][0]))
