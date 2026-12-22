@@ -14,16 +14,21 @@ import chromadb
 import pdfplumber
 import pymupdf
 from dotenv import load_dotenv
+from fastembed import TextEmbedding
 from google import genai
 from google.genai import types
 from rank_bm25 import BM25Okapi
-from sentence_transformers import SentenceTransformer
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
 PDF_PATH = DATA_DIR / "KLH_Document.pdf"
 TABLES_DIR = DATA_DIR / "tables"
 CACHE_DIR = DATA_DIR / "cache"
+_fe_env = os.getenv("FASTEMBED_CACHE_PATH")
+FASTEMBED_CACHE_DIR = (
+    Path(_fe_env) if _fe_env and Path(_fe_env).is_absolute()
+    else (ROOT_DIR / _fe_env if _fe_env else CACHE_DIR / "fastembed")
+)
 CHROMA_DIR = DATA_DIR / "chroma"
 CHUNKS_PATH = DATA_DIR / "chunks.json"
 BM25_PATH = DATA_DIR / "bm25.pkl"
@@ -753,12 +758,9 @@ def index_chunks(chunks: list[Chunk]) -> None:
     with BM25_PATH.open("wb") as f:
         pickle.dump({"bm25": bm25, "ids": [c.id for c in chunks]}, f)
 
-    embedder = SentenceTransformer(EMBEDDING_MODEL)
-    embeddings = embedder.encode(
-        [c.text for c in chunks],
-        normalize_embeddings=True,
-        show_progress_bar=False,
-    ).tolist()
+    FASTEMBED_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    embedder = TextEmbedding(model_name=EMBEDDING_MODEL, cache_dir=str(FASTEMBED_CACHE_DIR))
+    embeddings = [vec.tolist() for vec in embedder.embed([c.text for c in chunks])]
 
     client = chromadb.PersistentClient(path=str(CHROMA_DIR))
     existing = {col.name for col in client.list_collections()}

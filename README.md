@@ -8,7 +8,7 @@ Question-answering portal for the KL University Y25 B.Tech (Artificial Intellige
 - Frontend: Static HTML, CSS, and plain JavaScript (`web/`) with no build step
 - PDF parsing: PyMuPDF for layout-ordered text and page PNGs, `pdfplumber` for multi-column text tables
 - Rasterized tables: Gemini vision extraction (`app/ingest.py`), cached in `data/cache/` and saved in `data/tables/`
-- Retrieval: Hybrid search combining local `BAAI/bge-small-en-v1.5` embeddings in ChromaDB (top 12) and `rank_bm25` (top 12), merged with Reciprocal Rank Fusion (top 8) plus immediate same-section neighbour expansion (`app/retrieve.py`)
+- Retrieval: Hybrid search combining local `BAAI/bge-small-en-v1.5` ONNX embeddings via `fastembed` in ChromaDB (top 12) and `rank_bm25` (top 12), merged with Reciprocal Rank Fusion (top 8) plus immediate same-section neighbour expansion (`app/retrieve.py`)
 - Answering: Gemini (`LLM_MODEL`, default `gemini-3.5-flash-lite`) at `temperature=0` returning structured JSON validated against retrieved chunk IDs (`app/answer.py`)
 
 See [DESIGN_NOTE.md](DESIGN_NOTE.md) for chunking, retrieval, and prompt design details.
@@ -68,7 +68,7 @@ Copy-Item .env.example .env
 
 Set `GEMINI_API_KEY` in `.env` (never commit `.env`). `LLM_MODEL` defaults to `gemini-3.5-flash-lite`.
 
-5. Build the local vector and BM25 indexes (downloads `BAAI/bge-small-en-v1.5` on first run):
+5. Build the local vector and BM25 indexes (downloads the ONNX `BAAI/bge-small-en-v1.5` model into `data/cache/fastembed` on first run):
 
 ```powershell
 python -m app.ingest
@@ -86,7 +86,27 @@ python -m app.ingest --refresh-tables
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000` in a browser. The first startup loads `BAAI/bge-small-en-v1.5` into memory (about 10-15 seconds).
+Open `http://127.0.0.1:8000` in a browser. The first startup loads the cached `BAAI/bge-small-en-v1.5` ONNX model into memory (a few seconds).
+
+## Deploy on Render (Free Web Service, 512 MB RAM)
+
+This repository includes `.python-version` (`3.11.9`) and `render.yaml` configured for Render's free Python web service:
+
+1. Push the `render-deploy` branch to GitHub.
+2. In Render, choose **New -> Blueprint** (to load `render.yaml`) or **New -> Web Service** connected to `djaysharma007/RAG-Academic-Rules-Assistant`:
+   - **Branch:** `render-deploy`
+   - **Runtime:** Python
+   - **Plan:** Free (512 MB RAM)
+   - **Build Command:** `pip install -r requirements.txt && python -m app.ingest`
+   - **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+   - **Health Check Path:** `/api/health`
+3. Add these environment variables in the Render dashboard (never commit them):
+   - `PYTHON_VERSION`: `3.11.9`
+   - `FASTEMBED_CACHE_PATH`: `data/cache/fastembed`
+   - `GEMINI_API_KEY`: your Gemini API key
+   - `LLM_MODEL`: `gemini-3.5-flash-lite` (or another Gemini model available on your key)
+
+Running `python -m app.ingest` inside the build command builds `data/chroma/`, `data/bm25.pkl`, and `data/chunks.json` using the committed `data/tables/page_4.md` and `data/tables/page_15.md` files (no Gemini API calls during build) and caches the ONNX `BAAI/bge-small-en-v1.5` model inside `data/cache/fastembed` so it remains available at runtime. Keep a single Uvicorn worker (the default) to stay comfortably within 512 MB RAM.
 
 ## API Endpoints
 

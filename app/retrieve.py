@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import chromadb
-from sentence_transformers import SentenceTransformer
+from fastembed import TextEmbedding
 
 from app.ingest import (
     BM25_PATH,
@@ -15,6 +15,7 @@ from app.ingest import (
     CHUNKS_PATH,
     COLLECTION_NAME,
     EMBEDDING_MODEL,
+    FASTEMBED_CACHE_DIR,
     tokenize,
 )
 
@@ -64,7 +65,11 @@ class HybridRetriever:
         self.bm25 = bm25_bundle["bm25"]
         self.bm25_ids: list[str] = bm25_bundle["ids"]
 
-        self.embedder = SentenceTransformer(EMBEDDING_MODEL)
+        FASTEMBED_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        self.embedder = TextEmbedding(
+            model_name=EMBEDDING_MODEL,
+            cache_dir=str(FASTEMBED_CACHE_DIR),
+        )
         client = chromadb.PersistentClient(path=str(chroma_dir))
         self.collection = client.get_collection(name=COLLECTION_NAME)
 
@@ -73,11 +78,7 @@ class HybridRetriever:
         return len(self.chunks_by_id)
 
     def _vector_search(self, query: str, top_k: int) -> list[str]:
-        query_vec = self.embedder.encode(
-            [BGE_QUERY_PREFIX + query],
-            normalize_embeddings=True,
-            show_progress_bar=False,
-        ).tolist()
+        query_vec = [vec.tolist() for vec in self.embedder.embed([BGE_QUERY_PREFIX + query])]
         result = self.collection.query(query_embeddings=query_vec, n_results=min(top_k, self.index_size))
         ids = result.get("ids") or [[]]
         return list(ids[0])
