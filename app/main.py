@@ -286,6 +286,14 @@ def ask(request: AskRequest):
     return {
         "answerable": result.answerable,
         "answer": result.answer,
+        "summary": result.summary,
+        "points": [
+            {
+                "text": pt.text,
+                "source_indices": pt.source_indices,
+            }
+            for pt in result.points
+        ],
         "conflict_note": result.conflict_note,
         "sources": sources_payload,
     }

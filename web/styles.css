@@ -235,6 +235,51 @@ textarea#question-input:focus {
   margin: 0 0 12px;
 }
 
+.answer-summary {
+  margin-bottom: 12px;
+  font-weight: 500;
+}
+
+.answer-points {
+  margin: 0 0 14px;
+  padding-left: 20px;
+}
+
+.answer-points li {
+  margin-bottom: 8px;
+}
+
+.citation-markers {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: 6px;
+  vertical-align: baseline;
+}
+
+.marker-button {
+  padding: 0 5px;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--rust);
+  background-color: var(--bg);
+  border: 1px solid var(--rust);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.marker-button:hover {
+  background-color: var(--rust);
+  color: var(--bg);
+}
+
+.marker-button:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 2px;
+}
+
 .answer-body ul {
   margin: 0 0 12px;
   padding-left: 20px;

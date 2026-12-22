@@ -44,9 +44,10 @@ function formatPageNumbers(pages, singular, plural) {
   return `${plural} ${sorted.join(", ")}`;
 }
 
-function formatSourceButtonLabel(source) {
+function formatSourceButtonLabel(source, index) {
   const printed = formatPageNumbers(source.printed_pages, "p.", "pp.");
-  return printed ? `${source.section}, ${printed}` : source.section;
+  const base = printed ? `${source.section}, ${printed}` : source.section;
+  return typeof index === "number" ? `${index + 1}. ${base}` : base;
 }
 
 function formatSourceFullCitation(source) {
@@ -288,6 +289,59 @@ function formatUniquePages(sources) {
   return formatPageNumbers(pages, "p.", "pp.");
 }
 
+function renderStructuredAnswer(container, data, sources) {
+  container.replaceChildren();
+  const summaryText = (data.summary || "").trim();
+  const points = Array.isArray(data.points) ? data.points : [];
+
+  if (summaryText) {
+    const summaryWrap = document.createElement("div");
+    summaryWrap.className = "answer-summary";
+    renderSafeMarkdown(summaryWrap, summaryText);
+    container.appendChild(summaryWrap);
+  }
+
+  if (points.length > 0) {
+    const list = document.createElement("ul");
+    list.className = "answer-points";
+    points.forEach((pt) => {
+      const li = document.createElement("li");
+      const textSpan = document.createElement("span");
+      textSpan.textContent = pt.text || "";
+      li.appendChild(textSpan);
+
+      const indices = Array.isArray(pt.source_indices) ? pt.source_indices : [];
+      if (indices.length > 0) {
+        const markers = document.createElement("span");
+        markers.className = "citation-markers";
+        indices.forEach((oneBased) => {
+          const idx = Number(oneBased) - 1;
+          const src = sources[idx];
+          if (!src) {
+            return;
+          }
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "marker-button";
+          btn.textContent = `[${oneBased}]`;
+          btn.setAttribute("aria-label", `Open source ${oneBased}: ${formatSourceButtonLabel(src)}`);
+          btn.addEventListener("click", () => openSource(idx, true));
+          markers.appendChild(btn);
+        });
+        if (markers.childElementCount > 0) {
+          li.appendChild(markers);
+        }
+      }
+      list.appendChild(li);
+    });
+    container.appendChild(list);
+  }
+
+  if (!summaryText && points.length === 0) {
+    renderSafeMarkdown(container, data.answer || "");
+  }
+}
+
 function renderAnswer(question, data) {
   examplesSection.hidden = true;
   answerSection.hidden = false;
@@ -318,15 +372,15 @@ function renderAnswer(question, data) {
     conflictText.textContent = "";
   }
 
-  renderSafeMarkdown(answerBody, data.answer);
-
   currentSources = data.sources;
+  renderStructuredAnswer(answerBody, data, currentSources);
+
   sourceButtonsEl.replaceChildren();
   currentSources.forEach((source, idx) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "source-button";
-    btn.textContent = formatSourceButtonLabel(source);
+    btn.textContent = formatSourceButtonLabel(source, idx);
     btn.setAttribute("aria-pressed", "false");
     btn.addEventListener("click", () => openSource(idx, true));
     sourceButtonsEl.appendChild(btn);
