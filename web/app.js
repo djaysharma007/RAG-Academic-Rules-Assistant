@@ -15,6 +15,8 @@ const conflictText = document.getElementById("conflict-text");
 const answerBody = document.getElementById("answer-body");
 const sourcesBar = document.getElementById("sources-bar");
 const sourceButtonsEl = document.getElementById("source-buttons");
+const traceSection = document.getElementById("trace-section");
+const traceBody = document.getElementById("trace-body");
 const sourceEmpty = document.getElementById("source-empty");
 const contentsList = document.getElementById("contents-list");
 const sourceViewer = document.getElementById("source-viewer");
@@ -345,6 +347,44 @@ function renderStructuredAnswer(container, data, sources) {
   }
 }
 
+function renderTrace(trace) {
+  traceBody.replaceChildren();
+  const entries = Array.isArray(trace) ? trace : [];
+  if (entries.length === 0) {
+    traceSection.hidden = true;
+    traceSection.open = false;
+    return;
+  }
+  entries.forEach((entry) => {
+    const tr = document.createElement("tr");
+    if (entry.used) {
+      tr.className = "trace-row-used";
+    }
+
+    const tdPassage = document.createElement("td");
+    const pageLabel = formatPageNumbers(entry.printed_pages, "p.", "pp.");
+    const baseLabel = pageLabel ? `${entry.section}, ${pageLabel}` : entry.section;
+    tdPassage.textContent = entry.is_neighbor ? `${baseLabel} (neighbour)` : baseLabel;
+
+    const tdVec = document.createElement("td");
+    tdVec.textContent = entry.vector_rank != null ? String(entry.vector_rank) : "-";
+
+    const tdKw = document.createElement("td");
+    tdKw.textContent = entry.bm25_rank != null ? String(entry.bm25_rank) : "-";
+
+    const tdUsed = document.createElement("td");
+    tdUsed.textContent = entry.used ? "Yes" : "No";
+
+    tr.appendChild(tdPassage);
+    tr.appendChild(tdVec);
+    tr.appendChild(tdKw);
+    tr.appendChild(tdUsed);
+    traceBody.appendChild(tr);
+  });
+  traceSection.open = false;
+  traceSection.hidden = false;
+}
+
 function renderAnswer(question, data) {
   examplesSection.hidden = true;
   answerSection.hidden = false;
@@ -360,6 +400,7 @@ function renderAnswer(question, data) {
     activeSourceIndex = -1;
     sourceButtonsEl.replaceChildren();
     sourcesBar.hidden = true;
+    renderTrace(data.trace);
     clearSourcePanel();
     return;
   }
@@ -389,6 +430,7 @@ function renderAnswer(question, data) {
     sourceButtonsEl.appendChild(btn);
   });
   sourcesBar.hidden = false;
+  renderTrace(data.trace);
   openSource(0, false);
 }
 

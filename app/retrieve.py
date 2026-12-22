@@ -37,6 +37,8 @@ class RetrievedChunk:
     text: str
     score: float
     is_neighbor: bool = False
+    vector_rank: int | None = None
+    bm25_rank: int | None = None
 
 
 class HybridRetriever:
@@ -92,7 +94,14 @@ class HybridRetriever:
         )
         return [self.bm25_ids[idx] for idx, _ in ranked[:top_k]]
 
-    def _to_chunk(self, chunk_id: str, score: float, is_neighbor: bool = False) -> RetrievedChunk:
+    def _to_chunk(
+        self,
+        chunk_id: str,
+        score: float,
+        is_neighbor: bool = False,
+        vector_rank: int | None = None,
+        bm25_rank: int | None = None,
+    ) -> RetrievedChunk:
         raw = self.chunks_by_id[chunk_id]
         return RetrievedChunk(
             id=raw["id"],
@@ -105,6 +114,8 @@ class HybridRetriever:
             text=raw["text"],
             score=score,
             is_neighbor=is_neighbor,
+            vector_rank=vector_rank,
+            bm25_rank=bm25_rank,
         )
 
     def retrieve(
@@ -117,6 +128,8 @@ class HybridRetriever:
     ) -> list[RetrievedChunk]:
         vec_ids = self._vector_search(query, vector_k)
         bm25_ids = self._bm25_search(query, bm25_k)
+        vec_rank_map = {cid: rank for rank, cid in enumerate(vec_ids, start=1)}
+        bm25_rank_map = {cid: rank for rank, cid in enumerate(bm25_ids, start=1)}
 
         rrf_scores: dict[str, float] = {}
         for rank, cid in enumerate(vec_ids, start=1):
@@ -130,7 +143,15 @@ class HybridRetriever:
         seen: set[str] = set()
         for cid in fused_ids:
             if cid not in seen:
-                results.append(self._to_chunk(cid, rrf_scores[cid], is_neighbor=False))
+                results.append(
+                    self._to_chunk(
+                        cid,
+                        rrf_scores[cid],
+                        is_neighbor=False,
+                        vector_rank=vec_rank_map.get(cid),
+                        bm25_rank=bm25_rank_map.get(cid),
+                    )
+                )
                 seen.add(cid)
             if expand_neighbors:
                 raw = self.chunks_by_id[cid]
@@ -141,8 +162,15 @@ class HybridRetriever:
                     for offset in (-1, 1):
                         neighbor = self.by_section_pos.get((sec_path, idx + offset))
                         if neighbor and neighbor["id"] not in seen:
+                            nid = neighbor["id"]
                             results.append(
-                                self._to_chunk(neighbor["id"], rrf_scores[cid] * 0.5, is_neighbor=True)
+                                self._to_chunk(
+                                    nid,
+                                    rrf_scores[cid] * 0.5,
+                                    is_neighbor=True,
+                                    vector_rank=vec_rank_map.get(nid),
+                                    bm25_rank=bm25_rank_map.get(nid),
+                                )
                             )
-                            seen.add(neighbor["id"])
+                            seen.add(nid)
         return results

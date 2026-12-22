@@ -320,6 +320,17 @@ def ask(request: AskRequest):
         ],
         "conflict_note": result.conflict_note,
         "sources": sources_payload,
+        "trace": [
+            {
+                "section": entry.section,
+                "printed_pages": entry.printed_pages,
+                "vector_rank": entry.vector_rank,
+                "bm25_rank": entry.bm25_rank,
+                "is_neighbor": entry.is_neighbor,
+                "used": entry.used,
+            }
+            for entry in result.trace
+        ],
     }
 
 

@@ -76,6 +76,18 @@ class SourceCitation:
 
 
 @dataclass
+class TraceEntry:
+    chunk_id: str
+    section: str
+    printed_pages: list[int]
+    pdf_pages: list[int]
+    vector_rank: int | None
+    bm25_rank: int | None
+    is_neighbor: bool
+    used: bool
+
+
+@dataclass
 class AnswerResult:
     answerable: bool
     answer: str
@@ -83,6 +95,7 @@ class AnswerResult:
     points: list[AnswerPoint]
     conflict_note: str
     sources: list[SourceCitation]
+    trace: list[TraceEntry]
 
 
 class RulesAssistant:
@@ -148,7 +161,23 @@ class RulesAssistant:
 
         return re.sub(r"(?:[Pp]assage\s+|[Cc]hunk\s+)?\[?(c\d{3})\]?", repl, text)
 
-    def _refusal(self) -> AnswerResult:
+    @staticmethod
+    def _build_trace(chunks: list[RetrievedChunk], used_ids: set[str]) -> list[TraceEntry]:
+        return [
+            TraceEntry(
+                chunk_id=ch.id,
+                section=ch.section,
+                printed_pages=list(ch.printed_pages),
+                pdf_pages=list(ch.pdf_pages),
+                vector_rank=ch.vector_rank,
+                bm25_rank=ch.bm25_rank,
+                is_neighbor=ch.is_neighbor,
+                used=ch.id in used_ids,
+            )
+            for ch in chunks
+        ]
+
+    def _refusal(self, chunks: list[RetrievedChunk] | None = None) -> AnswerResult:
         return AnswerResult(
             answerable=False,
             answer=REFUSAL_MESSAGE,
@@ -156,6 +185,7 @@ class RulesAssistant:
             points=[],
             conflict_note="",
             sources=[],
+            trace=self._build_trace(chunks or [], set()),
         )
 
     def answer(self, question: str) -> AnswerResult:
@@ -224,7 +254,7 @@ class RulesAssistant:
             validated_points.append((self._replace_chunk_ids(p_text, context_map), p_cids))
 
         if not answerable or not valid_ids or (not summary_text and not validated_points):
-            return self._refusal()
+            return self._refusal(chunks)
 
         summary_text = self._replace_chunk_ids(summary_text, context_map)
         conflict_note = self._replace_chunk_ids(conflict_note, context_map)
@@ -264,4 +294,5 @@ class RulesAssistant:
             points=points,
             conflict_note=conflict_note,
             sources=sources,
+            trace=self._build_trace(chunks, set(valid_ids)),
         )

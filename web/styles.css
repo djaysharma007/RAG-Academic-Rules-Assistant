@@ -348,6 +348,73 @@ textarea#question-input:focus {
   color: var(--bg);
 }
 
+.trace-section {
+  margin-top: 18px;
+  border: 1px solid var(--ink-border);
+  border-radius: var(--radius);
+  background-color: var(--bg);
+}
+
+.trace-summary {
+  padding: 8px 12px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--garnet);
+  cursor: pointer;
+  list-style: none;
+}
+
+.trace-summary::-webkit-details-marker {
+  display: none;
+}
+
+.trace-summary::before {
+  content: "+ ";
+  font-weight: 700;
+}
+
+.trace-section[open] .trace-summary::before {
+  content: "- ";
+}
+
+.trace-summary:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 2px;
+}
+
+.trace-section .table-scroll {
+  margin: 0;
+  border-top: 1px solid var(--ink-border);
+}
+
+.trace-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.trace-table th,
+.trace-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--ink-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.trace-table tr:last-child td {
+  border-bottom: none;
+}
+
+.trace-table th {
+  font-weight: 600;
+  color: var(--ink);
+  background-color: rgba(0, 21, 20, 0.03);
+}
+
+.trace-row-used td:first-child {
+  font-weight: 600;
+}
+
 .source-empty {
   max-width: 70ch;
   color: var(--ink);
