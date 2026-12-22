@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <header class="site-header">
+  <header class="site-header" id="site-header">
     <div class="header-inner">
       <h1>Academic Rules Assistant</h1>
       <p class="subtitle">KL B.Tech AI and Data Science, Y25 regulations</p>
@@ -19,6 +19,36 @@
 
   <main class="workspace" id="workspace">
     <section class="qa-column" aria-label="Questions and answers">
+      <div class="qa-thread" id="qa-thread">
+        <section id="examples-section" class="examples-section" aria-label="Example questions">
+          <h2 class="section-heading">Example questions</h2>
+          <div class="examples-list">
+            <button type="button" class="example-button" data-question="What attendance percentage do I need to be promoted and sit for the semester-end exam?">
+              What attendance percentage do I need to be promoted and sit for the semester-end exam?
+            </button>
+            <button type="button" class="example-button" data-question="I have 78% attendance because of a medical issue. Can I still write the exam and get attendance marks?">
+              I have 78% attendance because of a medical issue. Can I still write the exam and get attendance marks?
+            </button>
+            <button type="button" class="example-button" data-question="What letter grade and grade point do I get for 72% marks under absolute grading?">
+              What letter grade and grade point do I get for 72% marks under absolute grading?
+            </button>
+            <button type="button" class="example-button" data-question="Who can take a betterment exam, which grade counts, and does it affect Honors eligibility?">
+              Who can take a betterment exam, which grade counts, and does it affect Honors eligibility?
+            </button>
+            <button type="button" class="example-button" data-question="When can a student apply to change branches, and what rules apply?">
+              When can a student apply to change branches, and what rules apply?
+            </button>
+            <button type="button" class="example-button" data-question="What happens if a student carries a phone into the exam hall or copies from unauthorized notes?">
+              What happens if a student carries a phone into the exam hall or copies from unauthorized notes?
+            </button>
+          </div>
+        </section>
+
+        <div id="conversation-log" class="conversation-log" aria-label="Session answers"></div>
+
+        <div id="status-message" class="status-message" role="status" aria-live="polite" hidden></div>
+      </div>
+
       <form id="ask-form" class="ask-form" novalidate>
         <label for="question-input" class="field-label">Ask a rule question</label>
         <div class="input-row">
@@ -34,61 +64,6 @@
         </div>
         <p id="input-help" class="input-help">Press Enter to send, Shift+Enter for a new line. Up to 500 characters.</p>
       </form>
-
-      <section id="examples-section" class="examples-section" aria-label="Example questions">
-        <h2 class="section-heading">Example questions</h2>
-        <div class="examples-list">
-          <button type="button" class="example-button" data-question="What attendance percentage do I need to be promoted and sit for the semester-end exam?">
-            What attendance percentage do I need to be promoted and sit for the semester-end exam?
-          </button>
-          <button type="button" class="example-button" data-question="I have 78% attendance because of a medical issue. Can I still write the exam and get attendance marks?">
-            I have 78% attendance because of a medical issue. Can I still write the exam and get attendance marks?
-          </button>
-          <button type="button" class="example-button" data-question="What letter grade and grade point do I get for 72% marks under absolute grading?">
-            What letter grade and grade point do I get for 72% marks under absolute grading?
-          </button>
-          <button type="button" class="example-button" data-question="Who can take a betterment exam, which grade counts, and does it affect Honors eligibility?">
-            Who can take a betterment exam, which grade counts, and does it affect Honors eligibility?
-          </button>
-          <button type="button" class="example-button" data-question="When can a student apply to change branches, and what rules apply?">
-            When can a student apply to change branches, and what rules apply?
-          </button>
-          <button type="button" class="example-button" data-question="What happens if a student carries a phone into the exam hall or copies from unauthorized notes?">
-            What happens if a student carries a phone into the exam hall or copies from unauthorized notes?
-          </button>
-        </div>
-      </section>
-
-      <div id="status-message" class="status-message" role="status" aria-live="polite" hidden></div>
-
-      <article id="answer-section" class="answer-section" aria-label="Answer" hidden>
-        <div id="asked-question" class="asked-question"></div>
-        <div id="conflict-block" class="conflict-block" hidden>
-          <div class="conflict-title">The document says two different things</div>
-          <p id="conflict-text" class="conflict-text"></p>
-        </div>
-        <div id="answer-body" class="answer-body"></div>
-        <div id="sources-bar" class="sources-bar" hidden>
-          <h2 class="section-heading">Sources</h2>
-          <div id="source-buttons" class="source-buttons" role="group" aria-label="Cited regulation sections"></div>
-        </div>
-        <details id="trace-section" class="trace-section" hidden>
-          <summary class="trace-summary">How this answer was found</summary>
-          <div class="table-scroll">
-            <table class="trace-table">
-              <thead>
-                <tr>
-                  <th>Passage</th>
-                  <th>Vector rank</th>
-                  <th>Keyword rank</th>
-                  <th>Used</th>
-                </tr>
-              </thead>
-              <tbody id="trace-body"></tbody>
-            </table>
-          </div>
-        </details>
-      </article>
     </section>
 
     <aside class="source-column" id="source-panel" aria-label="Cited regulation page">

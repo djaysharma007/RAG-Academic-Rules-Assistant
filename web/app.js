@@ -2,21 +2,16 @@
 
 const BUSY_MESSAGE = "The answer service is busy. Your question is still in the box, press Ask to retry.";
 const REFUSAL_MESSAGE = "The Y25 regulations do not cover this. Try asking about attendance, grading, registration or examinations.";
+const PHONE_QUERY = window.matchMedia("(max-width: 820px)");
 
+const siteHeader = document.getElementById("site-header");
 const form = document.getElementById("ask-form");
 const input = document.getElementById("question-input");
 const askButton = document.getElementById("ask-button");
 const examplesSection = document.getElementById("examples-section");
+const conversationLog = document.getElementById("conversation-log");
 const statusMessage = document.getElementById("status-message");
-const answerSection = document.getElementById("answer-section");
-const askedQuestionEl = document.getElementById("asked-question");
-const conflictBlock = document.getElementById("conflict-block");
-const conflictText = document.getElementById("conflict-text");
-const answerBody = document.getElementById("answer-body");
-const sourcesBar = document.getElementById("sources-bar");
-const sourceButtonsEl = document.getElementById("source-buttons");
-const traceSection = document.getElementById("trace-section");
-const traceBody = document.getElementById("trace-body");
+const sourceColumn = document.getElementById("source-panel");
 const sourceEmpty = document.getElementById("source-empty");
 const contentsList = document.getElementById("contents-list");
 const sourceViewer = document.getElementById("source-viewer");
@@ -30,8 +25,13 @@ const sourcePageImage = document.getElementById("source-page-image");
 const highlightLayer = document.getElementById("highlight-layer");
 const sourcePageCaption = document.getElementById("source-page-caption");
 
-let currentSources = [];
-let activeSourceIndex = -1;
+let activeTurn = null;
+
+function syncHeaderHeight() {
+  if (siteHeader) {
+    document.documentElement.style.setProperty("--header-h", `${siteHeader.offsetHeight}px`);
+  }
+}
 
 function formatPageNumbers(pages, singular, plural) {
   if (!pages || pages.length === 0) {
@@ -75,13 +75,21 @@ function setStatus(message, isError) {
   statusMessage.classList.toggle("is-error", Boolean(isError));
 }
 
+function resetSourceButtonStates() {
+  conversationLog.querySelectorAll(".source-button").forEach((btn) => {
+    btn.setAttribute("aria-pressed", "false");
+  });
+}
+
 function clearSourcePanel() {
+  resetSourceButtonStates();
   sourceViewer.hidden = true;
   sourceEmpty.hidden = false;
   sourceHeading.textContent = "";
   sourceMeta.textContent = "";
   sourcePassage.textContent = "";
   if (passageBox) {
+    passageBox.hidden = false;
     passageBox.open = false;
   }
   highlightLayer.replaceChildren();
@@ -90,6 +98,7 @@ function clearSourcePanel() {
   sourcePageCaption.textContent = "";
   pageSwitcher.replaceChildren();
   pageSwitcher.hidden = true;
+  sourceColumn.scrollTop = 0;
 }
 
 function isTableSeparatorLine(line) {
@@ -123,7 +132,6 @@ function renderSafeMarkdown(container, text) {
       continue;
     }
 
-    // Render Markdown table only when a header row is followed by a separator row.
     if (line.includes("|") && i + 1 < lines.length && isTableSeparatorLine(lines[i + 1])) {
       const headers = splitTableRow(line);
       i += 2;
@@ -212,6 +220,23 @@ function renderHighlights(source, pdfPage) {
   return firstEl;
 }
 
+function scrollToFirstHighlight(firstHighlight) {
+  if (!firstHighlight) {
+    if (!PHONE_QUERY.matches) {
+      sourceColumn.scrollTop = 0;
+    }
+    return;
+  }
+  if (PHONE_QUERY.matches) {
+    firstHighlight.scrollIntoView({ behavior: "auto", block: "center" });
+    return;
+  }
+  const colRect = sourceColumn.getBoundingClientRect();
+  const hlRect = firstHighlight.getBoundingClientRect();
+  const targetTop = sourceColumn.scrollTop + (hlRect.top - colRect.top) - sourceColumn.clientHeight * 0.3;
+  sourceColumn.scrollTop = Math.max(0, targetTop);
+}
+
 function showPdfPage(source, pdfPageIndex, shouldScrollToHighlight) {
   const pdfPage = source.pdf_pages[pdfPageIndex];
   const printedPage = source.printed_pages[pdfPageIndex] ?? pdfPage + 1;
@@ -219,18 +244,19 @@ function showPdfPage(source, pdfPageIndex, shouldScrollToHighlight) {
   sourcePageImage.alt = `${source.section}, printed page ${printedPage} (PDF page ${pdfPage})`;
 
   const firstHighlight = renderHighlights(source, pdfPage);
-
-  const scrollTarget = () => {
-    if (shouldScrollToHighlight && firstHighlight) {
-      firstHighlight.scrollIntoView({ behavior: "auto", block: "center" });
+  const runScroll = () => {
+    if (shouldScrollToHighlight) {
+      scrollToFirstHighlight(firstHighlight);
+    } else if (!PHONE_QUERY.matches) {
+      sourceColumn.scrollTop = 0;
     }
   };
 
   if (sourcePageImage.getAttribute("src") === `/api/page/${pdfPage}` && sourcePageImage.complete) {
-    requestAnimationFrame(scrollTarget);
+    requestAnimationFrame(runScroll);
   } else {
     sourcePageImage.onload = () => {
-      requestAnimationFrame(scrollTarget);
+      requestAnimationFrame(runScroll);
     };
     sourcePageImage.src = `/api/page/${pdfPage}`;
   }
@@ -240,14 +266,20 @@ function showPdfPage(source, pdfPageIndex, shouldScrollToHighlight) {
   });
 }
 
-function openSource(index, scrollIntoViewOnPhone) {
-  const source = currentSources[index];
+function openSource(turn, index, scrollIntoViewOnPhone) {
+  const source = turn && turn.sources ? turn.sources[index] : null;
   if (!source) {
     return;
   }
-  activeSourceIndex = index;
 
-  Array.from(sourceButtonsEl.querySelectorAll("button")).forEach((btn, idx) => {
+  if (activeTurn && activeTurn.article) {
+    activeTurn.article.classList.remove("is-active");
+  }
+  activeTurn = turn;
+  turn.article.classList.add("is-active");
+
+  resetSourceButtonStates();
+  Array.from(turn.sourceButtonsEl.querySelectorAll("button")).forEach((btn, idx) => {
     btn.setAttribute("aria-pressed", idx === index ? "true" : "false");
   });
 
@@ -284,7 +316,7 @@ function openSource(index, scrollIntoViewOnPhone) {
     showPdfPage(source, bestIdx, true);
   }
 
-  if (scrollIntoViewOnPhone && window.matchMedia("(max-width: 820px)").matches) {
+  if (scrollIntoViewOnPhone && PHONE_QUERY.matches) {
     sourceViewer.scrollIntoView({ behavior: "auto", block: "start" });
   }
 }
@@ -294,7 +326,7 @@ function formatUniquePages(sources) {
   return formatPageNumbers(pages, "p.", "pp.");
 }
 
-function renderStructuredAnswer(container, data, sources) {
+function renderStructuredAnswer(container, data, turn) {
   container.replaceChildren();
   const summaryText = (data.summary || "").trim();
   const points = Array.isArray(data.points) ? data.points : [];
@@ -321,7 +353,7 @@ function renderStructuredAnswer(container, data, sources) {
         markers.className = "citation-markers";
         indices.forEach((oneBased) => {
           const idx = Number(oneBased) - 1;
-          const src = sources[idx];
+          const src = turn.sources[idx];
           if (!src) {
             return;
           }
@@ -330,7 +362,7 @@ function renderStructuredAnswer(container, data, sources) {
           btn.className = "marker-button";
           btn.textContent = `[${oneBased}]`;
           btn.setAttribute("aria-label", `Open source ${oneBased}: ${formatSourceButtonLabel(src)}`);
-          btn.addEventListener("click", () => openSource(idx, true));
+          btn.addEventListener("click", () => openSource(turn, idx, true));
           markers.appendChild(btn);
         });
         if (markers.childElementCount > 0) {
@@ -347,20 +379,39 @@ function renderStructuredAnswer(container, data, sources) {
   }
 }
 
-function renderTrace(trace) {
-  traceBody.replaceChildren();
+function buildTraceElement(trace) {
   const entries = Array.isArray(trace) ? trace : [];
   if (entries.length === 0) {
-    traceSection.hidden = true;
-    traceSection.open = false;
-    return;
+    return null;
   }
+  const details = document.createElement("details");
+  details.className = "trace-section";
+  const summary = document.createElement("summary");
+  summary.className = "trace-summary";
+  summary.textContent = "How this answer was found";
+  details.appendChild(summary);
+
+  const scroll = document.createElement("div");
+  scroll.className = "table-scroll";
+  const table = document.createElement("table");
+  table.className = "trace-table";
+
+  const thead = document.createElement("thead");
+  const headRow = document.createElement("tr");
+  ["Passage", "Vector rank", "Keyword rank", "Used"].forEach((label) => {
+    const th = document.createElement("th");
+    th.textContent = label;
+    headRow.appendChild(th);
+  });
+  thead.appendChild(headRow);
+  table.appendChild(thead);
+
+  const tbody = document.createElement("tbody");
   entries.forEach((entry) => {
     const tr = document.createElement("tr");
     if (entry.used) {
       tr.className = "trace-row-used";
     }
-
     const tdPassage = document.createElement("td");
     const pageLabel = formatPageNumbers(entry.printed_pages, "p.", "pp.");
     const baseLabel = pageLabel ? `${entry.section}, ${pageLabel}` : entry.section;
@@ -379,113 +430,107 @@ function renderTrace(trace) {
     tr.appendChild(tdVec);
     tr.appendChild(tdKw);
     tr.appendChild(tdUsed);
-    traceBody.appendChild(tr);
+    tbody.appendChild(tr);
   });
-  traceSection.open = false;
-  traceSection.hidden = false;
+  table.appendChild(tbody);
+  scroll.appendChild(table);
+  details.appendChild(scroll);
+  return details;
 }
 
-function renderAnswer(question, data) {
+function appendTurn(question, data) {
   examplesSection.hidden = true;
-  answerSection.hidden = false;
-  askedQuestionEl.textContent = `Question: ${question}`;
 
-  const isAnswerable = Boolean(data.answerable) && Array.isArray(data.sources) && data.sources.length > 0;
+  if (activeTurn && activeTurn.article) {
+    activeTurn.article.classList.remove("is-active");
+  }
+
+  const article = document.createElement("article");
+  article.className = "answer-section is-active";
+  article.setAttribute("aria-label", "Answer");
+
+  const questionEl = document.createElement("div");
+  questionEl.className = "asked-question";
+  questionEl.textContent = question;
+  article.appendChild(questionEl);
+
+  const sources = Array.isArray(data.sources) ? data.sources : [];
+  const isAnswerable = Boolean(data.answerable) && sources.length > 0;
+  const sourceButtonsEl = document.createElement("div");
+  sourceButtonsEl.className = "source-buttons";
+  sourceButtonsEl.setAttribute("role", "group");
+  sourceButtonsEl.setAttribute("aria-label", "Cited regulation sections");
+
+  const turn = { article, sources: isAnswerable ? sources : [], sourceButtonsEl };
+
+  const bodyEl = document.createElement("div");
+  bodyEl.className = "answer-body";
 
   if (!isAnswerable) {
-    conflictBlock.hidden = true;
-    conflictText.textContent = "";
-    renderSafeMarkdown(answerBody, data.answer || REFUSAL_MESSAGE);
-    currentSources = [];
-    activeSourceIndex = -1;
-    sourceButtonsEl.replaceChildren();
-    sourcesBar.hidden = true;
-    renderTrace(data.trace);
+    renderSafeMarkdown(bodyEl, data.answer || REFUSAL_MESSAGE);
+    article.appendChild(bodyEl);
+    const traceEl = buildTraceElement(data.trace);
+    if (traceEl) {
+      article.appendChild(traceEl);
+    }
+    conversationLog.appendChild(article);
+    activeTurn = turn;
     clearSourcePanel();
+    article.scrollIntoView({ behavior: "auto", block: "nearest" });
     return;
   }
 
   if (data.conflict_note && data.conflict_note.trim()) {
-    const pagesLabel = formatUniquePages(data.sources);
-    conflictBlock.hidden = false;
+    const conflictBlock = document.createElement("div");
+    conflictBlock.className = "conflict-block";
+    const conflictTitle = document.createElement("div");
+    conflictTitle.className = "conflict-title";
+    conflictTitle.textContent = "The document says two different things";
+    const conflictText = document.createElement("p");
+    conflictText.className = "conflict-text";
+    const pagesLabel = formatUniquePages(sources);
     conflictText.textContent = pagesLabel
       ? `${data.conflict_note.trim()} (See ${pagesLabel}.)`
       : data.conflict_note.trim();
-  } else {
-    conflictBlock.hidden = true;
-    conflictText.textContent = "";
+    conflictBlock.appendChild(conflictTitle);
+    conflictBlock.appendChild(conflictText);
+    article.appendChild(conflictBlock);
   }
 
-  currentSources = data.sources;
-  renderStructuredAnswer(answerBody, data, currentSources);
+  renderStructuredAnswer(bodyEl, data, turn);
+  article.appendChild(bodyEl);
 
-  sourceButtonsEl.replaceChildren();
-  currentSources.forEach((source, idx) => {
+  const sourcesBar = document.createElement("div");
+  sourcesBar.className = "sources-bar";
+  const sourcesHeading = document.createElement("h2");
+  sourcesHeading.className = "section-heading";
+  sourcesHeading.textContent = "Sources";
+  sourcesBar.appendChild(sourcesHeading);
+  turn.sources.forEach((source, idx) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "source-button";
     btn.textContent = formatSourceButtonLabel(source, idx);
     btn.setAttribute("aria-pressed", "false");
-    btn.addEventListener("click", () => openSource(idx, true));
+    btn.addEventListener("click", () => openSource(turn, idx, true));
     sourceButtonsEl.appendChild(btn);
   });
-  sourcesBar.hidden = false;
-  renderTrace(data.trace);
-  openSource(0, false);
+  sourcesBar.appendChild(sourceButtonsEl);
+  article.appendChild(sourcesBar);
+
+  const traceEl = buildTraceElement(data.trace);
+  if (traceEl) {
+    article.appendChild(traceEl);
+  }
+
+  conversationLog.appendChild(article);
+  activeTurn = turn;
+  openSource(turn, 0, false);
+  article.scrollIntoView({ behavior: "auto", block: "nearest" });
 }
-
-async function submitQuestion(rawQuestion) {
-  const question = rawQuestion.trim();
-  if (!question) {
-    setStatus("Enter a question between 1 and 500 characters.", true);
-    input.focus();
-    return;
-  }
-  if (question.length > 500) {
-    setStatus("Please keep your question within 500 characters.", true);
-    input.focus();
-    return;
-  }
-
-  askButton.disabled = true;
-  setStatus("Checking the regulations...", false);
-
-  try {
-    const response = await fetch("/api/ask", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question }),
-    });
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-    const data = await response.json();
-    setStatus("", false);
-    renderAnswer(question, data);
-  } catch {
-    setStatus(BUSY_MESSAGE, true);
-  } finally {
-    askButton.disabled = false;
-  }
-}
-
-form.addEventListener("submit", (event) => {
-  event.preventDefault();
-  submitQuestion(input.value);
-});
-
-input.addEventListener("keydown", (event) => {
-  if (event.key === "Enter" && !event.shiftKey) {
-    event.preventDefault();
-    submitQuestion(input.value);
-  }
-});
 
 function openContentsSection(entry) {
-  Array.from(sourceButtonsEl.querySelectorAll("button")).forEach((btn) => {
-    btn.setAttribute("aria-pressed", "false");
-  });
-
+  resetSourceButtonStates();
   const synthetic = {
     section: entry.section,
     printed_pages: entry.printed_pages || [],
@@ -524,7 +569,7 @@ function openContentsSection(entry) {
     showPdfPage(synthetic, 0, false);
   }
 
-  if (window.matchMedia("(max-width: 820px)").matches) {
+  if (PHONE_QUERY.matches) {
     sourceViewer.scrollIntoView({ behavior: "auto", block: "start" });
   }
 }
@@ -562,6 +607,54 @@ async function loadContents() {
   }
 }
 
+async function submitQuestion(rawQuestion) {
+  const question = rawQuestion.trim();
+  if (!question) {
+    setStatus("Enter a question between 1 and 500 characters.", true);
+    input.focus();
+    return;
+  }
+  if (question.length > 500) {
+    setStatus("Please keep your question within 500 characters.", true);
+    input.focus();
+    return;
+  }
+
+  askButton.disabled = true;
+  setStatus("Checking the regulations...", false);
+
+  try {
+    const response = await fetch("/api/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question }),
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    const data = await response.json();
+    setStatus("", false);
+    input.value = "";
+    appendTurn(question, data);
+  } catch {
+    setStatus(BUSY_MESSAGE, true);
+  } finally {
+    askButton.disabled = false;
+  }
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  submitQuestion(input.value);
+});
+
+input.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    submitQuestion(input.value);
+  }
+});
+
 backToContentsButton.addEventListener("click", () => {
   clearSourcePanel();
 });
@@ -574,4 +667,6 @@ document.querySelectorAll(".example-button").forEach((button) => {
   });
 });
 
+window.addEventListener("resize", syncHeaderHeight);
+syncHeaderHeight();
 loadContents();
