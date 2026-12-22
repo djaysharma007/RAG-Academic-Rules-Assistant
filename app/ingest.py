@@ -64,8 +64,21 @@ class Chunk:
     text: str
 
 
+STOPWORDS = frozenset(
+    {
+        "a", "an", "the", "is", "are", "was", "were", "be", "been", "being",
+        "have", "has", "had", "do", "does", "did", "of", "to", "in", "for",
+        "on", "with", "at", "by", "from", "as", "and", "or", "but", "if",
+        "that", "this", "these", "those", "it", "its", "i", "my", "me", "we",
+        "our", "you", "your", "he", "his", "she", "her", "they", "their",
+        "them", "what", "which", "who", "whom", "where", "when", "why", "how",
+        "can", "could", "will", "would", "shall", "should", "may", "might", "am",
+    }
+)
+
+
 def tokenize(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9]+", text.lower())
+    return [w for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in STOPWORDS]
 
 
 def clean_whitespace(text: str) -> str:
