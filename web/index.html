@@ -81,12 +81,15 @@
           <p id="source-meta" class="source-meta"></p>
           <div id="page-switcher" class="page-switcher" role="group" aria-label="Switch PDF page" hidden></div>
         </div>
-        <div class="passage-box" aria-label="Cited passage">
-          <div class="passage-label">Passage used</div>
+        <details class="passage-box" aria-label="Cited passage">
+          <summary class="passage-label">Passage used</summary>
           <div id="source-passage" class="source-passage"></div>
-        </div>
+        </details>
         <figure class="page-figure">
-          <img id="source-page-image" class="page-image" alt="">
+          <div id="page-frame" class="page-frame">
+            <img id="source-page-image" class="page-image" alt="">
+            <div id="highlight-layer" class="highlight-layer" aria-hidden="true"></div>
+          </div>
           <figcaption id="source-page-caption" class="page-caption"></figcaption>
         </figure>
       </div>

@@ -21,7 +21,9 @@ const sourceHeading = document.getElementById("source-heading");
 const sourceMeta = document.getElementById("source-meta");
 const pageSwitcher = document.getElementById("page-switcher");
 const sourcePassage = document.getElementById("source-passage");
+const passageBox = document.querySelector(".passage-box");
 const sourcePageImage = document.getElementById("source-page-image");
+const highlightLayer = document.getElementById("highlight-layer");
 const sourcePageCaption = document.getElementById("source-page-caption");
 
 let currentSources = [];
@@ -74,6 +76,10 @@ function clearSourcePanel() {
   sourceHeading.textContent = "";
   sourceMeta.textContent = "";
   sourcePassage.textContent = "";
+  if (passageBox) {
+    passageBox.open = false;
+  }
+  highlightLayer.replaceChildren();
   sourcePageImage.removeAttribute("src");
   sourcePageImage.alt = "";
   sourcePageCaption.textContent = "";
@@ -179,12 +185,50 @@ function renderSafeMarkdown(container, text) {
   }
 }
 
-function showPdfPage(source, pdfPageIndex) {
+function renderHighlights(source, pdfPage) {
+  highlightLayer.replaceChildren();
+  const pageEntry = (source.highlights || []).find((h) => h.pdf_page === pdfPage);
+  if (!pageEntry || !Array.isArray(pageEntry.rects) || pageEntry.rects.length === 0) {
+    return null;
+  }
+  let firstEl = null;
+  pageEntry.rects.forEach((rect) => {
+    const el = document.createElement("div");
+    el.className = rect.kind === "table" ? "hl-rect hl-table" : "hl-rect";
+    el.style.left = `${rect.x}%`;
+    el.style.top = `${rect.y}%`;
+    el.style.width = `${rect.w}%`;
+    el.style.height = `${rect.h}%`;
+    highlightLayer.appendChild(el);
+    if (!firstEl) {
+      firstEl = el;
+    }
+  });
+  return firstEl;
+}
+
+function showPdfPage(source, pdfPageIndex, shouldScrollToHighlight) {
   const pdfPage = source.pdf_pages[pdfPageIndex];
   const printedPage = source.printed_pages[pdfPageIndex] ?? pdfPage + 1;
-  sourcePageImage.src = `/api/page/${pdfPage}`;
-  sourcePageImage.alt = `${source.section}, printed page ${printedPage} (PDF page ${pdfPage})`;
   sourcePageCaption.textContent = `Regulations p. ${printedPage} (PDF page ${pdfPage})`;
+  sourcePageImage.alt = `${source.section}, printed page ${printedPage} (PDF page ${pdfPage})`;
+
+  const firstHighlight = renderHighlights(source, pdfPage);
+
+  const scrollTarget = () => {
+    if (shouldScrollToHighlight && firstHighlight) {
+      firstHighlight.scrollIntoView({ behavior: "auto", block: "center" });
+    }
+  };
+
+  if (sourcePageImage.getAttribute("src") === `/api/page/${pdfPage}` && sourcePageImage.complete) {
+    requestAnimationFrame(scrollTarget);
+  } else {
+    sourcePageImage.onload = () => {
+      requestAnimationFrame(scrollTarget);
+    };
+    sourcePageImage.src = `/api/page/${pdfPage}`;
+  }
 
   Array.from(pageSwitcher.querySelectorAll("button")).forEach((btn, idx) => {
     btn.setAttribute("aria-pressed", idx === pdfPageIndex ? "true" : "false");
@@ -207,6 +251,9 @@ function openSource(index, scrollIntoViewOnPhone) {
   sourceHeading.textContent = source.section;
   sourceMeta.textContent = formatSourceFullCitation(source);
   sourcePassage.textContent = source.passage;
+  if (passageBox) {
+    passageBox.open = false;
+  }
 
   pageSwitcher.replaceChildren();
   if (source.pdf_pages.length > 1) {
@@ -216,7 +263,7 @@ function openSource(index, scrollIntoViewOnPhone) {
       btn.type = "button";
       btn.className = "page-switch-btn";
       btn.textContent = `p. ${printedPage} (PDF ${pdfPage})`;
-      btn.addEventListener("click", () => showPdfPage(source, idx));
+      btn.addEventListener("click", () => showPdfPage(source, idx, true));
       pageSwitcher.appendChild(btn);
     });
     pageSwitcher.hidden = false;
@@ -225,7 +272,10 @@ function openSource(index, scrollIntoViewOnPhone) {
   }
 
   if (source.pdf_pages.length > 0) {
-    showPdfPage(source, 0);
+    const bestIdx = source.best_pdf_page
+      ? Math.max(0, source.pdf_pages.indexOf(source.best_pdf_page))
+      : 0;
+    showPdfPage(source, bestIdx, true);
   }
 
   if (scrollIntoViewOnPhone && window.matchMedia("(max-width: 820px)").matches) {
