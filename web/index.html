@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Academic Rules Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <h1>Academic Rules Assistant</h1>
+      <p class="subtitle">KL B.Tech AI and Data Science, Y25 regulations</p>
+    </div>
+  </header>
+
+  <main class="workspace" id="workspace">
+    <section class="qa-column" aria-label="Questions and answers">
+      <form id="ask-form" class="ask-form" novalidate>
+        <label for="question-input" class="field-label">Ask a rule question</label>
+        <div class="input-row">
+          <textarea
+            id="question-input"
+            name="question"
+            rows="2"
+            maxlength="500"
+            required
+            aria-describedby="input-help"
+          ></textarea>
+          <button type="submit" id="ask-button" class="btn-primary">Ask</button>
+        </div>
+        <p id="input-help" class="input-help">Press Enter to send, Shift+Enter for a new line. Up to 500 characters.</p>
+      </form>
+
+      <section id="examples-section" class="examples-section" aria-label="Example questions">
+        <h2 class="section-heading">Example questions</h2>
+        <div class="examples-list">
+          <button type="button" class="example-button" data-question="What attendance percentage do I need, and can a medical shortfall be condoned?">
+            Attendance and medical condonation
+          </button>
+          <button type="button" class="example-button" data-question="How are absolute and relative grades calculated, including when relative grading applies?">
+            Grading system and grade points
+          </button>
+          <button type="button" class="example-button" data-question="Who can take a betterment exam to improve a grade, and are there any restrictions?">
+            Betterment exam rules
+          </button>
+          <button type="button" class="example-button" data-question="When and how can a B.Tech student apply for a branch change?">
+            Branch change eligibility
+          </button>
+        </div>
+      </section>
+
+      <div id="status-message" class="status-message" role="status" aria-live="polite" hidden></div>
+
+      <article id="answer-section" class="answer-section" aria-label="Answer" hidden>
+        <div id="asked-question" class="asked-question"></div>
+        <div id="conflict-block" class="conflict-block" hidden>
+          <div class="conflict-title">The document says two different things</div>
+          <p id="conflict-text" class="conflict-text"></p>
+        </div>
+        <div id="answer-body" class="answer-body"></div>
+        <div id="sources-bar" class="sources-bar" hidden>
+          <h2 class="section-heading">Sources</h2>
+          <div id="source-buttons" class="source-buttons" role="group" aria-label="Cited regulation sections"></div>
+        </div>
+      </article>
+    </section>
+
+    <aside class="source-column" id="source-panel" aria-label="Cited regulation page">
+      <div class="source-empty" id="source-empty">
+        <h2 class="section-heading">Source page</h2>
+        <p>Select a source after asking a question to view the exact page from the Y25 regulations and the passage used.</p>
+      </div>
+
+      <div id="source-viewer" class="source-viewer" hidden>
+        <div class="source-header">
+          <h2 id="source-heading" class="section-heading"></h2>
+          <p id="source-meta" class="source-meta"></p>
+          <div id="page-switcher" class="page-switcher" role="group" aria-label="Switch PDF page" hidden></div>
+        </div>
+        <div class="passage-box" aria-label="Cited passage">
+          <div class="passage-label">Passage used</div>
+          <div id="source-passage" class="source-passage"></div>
+        </div>
+        <figure class="page-figure">
+          <img id="source-page-image" class="page-image" alt="">
+          <figcaption id="source-page-caption" class="page-caption"></figcaption>
+        </figure>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
