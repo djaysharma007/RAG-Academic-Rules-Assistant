@@ -262,6 +262,30 @@ def health() -> dict[str, object]:
     }
 
 
+@app.get("/api/contents")
+def contents() -> dict[str, object]:
+    """Build the document contents list strictly from indexed chunk metadata."""
+    assistant = _get_assistant()
+    ordered: list[str] = []
+    grouped: dict[str, dict[str, set[int]]] = {}
+    for chunk in assistant.retriever.chunks_by_id.values():
+        sec = str(chunk["section"])
+        if sec not in grouped:
+            ordered.append(sec)
+            grouped[sec] = {"printed": set(), "pdf": set()}
+        grouped[sec]["printed"].update(int(p) for p in chunk["printed_pages"])
+        grouped[sec]["pdf"].update(int(p) for p in chunk["pdf_pages"])
+    sections = [
+        {
+            "section": sec,
+            "printed_pages": sorted(grouped[sec]["printed"]),
+            "pdf_pages": sorted(grouped[sec]["pdf"]),
+        }
+        for sec in ordered
+    ]
+    return {"sections": sections}
+
+
 @app.post("/api/ask")
 def ask(request: AskRequest):
     assistant = _get_assistant()

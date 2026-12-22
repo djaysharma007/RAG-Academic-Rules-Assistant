@@ -161,7 +161,7 @@ textarea#question-input:focus {
 
 .examples-list {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 8px;
 }
 
@@ -350,7 +350,63 @@ textarea#question-input:focus {
 
 .source-empty {
   max-width: 70ch;
+  color: var(--ink);
+}
+
+.contents-intro {
+  margin: 0 0 12px;
+  font-size: 0.92rem;
   color: var(--ink-muted);
+}
+
+.contents-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ink-border);
+}
+
+.contents-item {
+  border-bottom: 1px solid var(--ink-border);
+}
+
+.contents-button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 6px;
+  text-align: left;
+  font-family: inherit;
+  font-size: 0.94rem;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.contents-button:hover {
+  color: var(--rust);
+}
+
+.contents-button:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: -2px;
+}
+
+.contents-page {
+  flex: 0 0 auto;
+  font-size: 0.86rem;
+  color: var(--rust);
+  white-space: nowrap;
+}
+
+.source-header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
 }
 
 .source-meta {

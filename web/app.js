@@ -16,7 +16,9 @@ const answerBody = document.getElementById("answer-body");
 const sourcesBar = document.getElementById("sources-bar");
 const sourceButtonsEl = document.getElementById("source-buttons");
 const sourceEmpty = document.getElementById("source-empty");
+const contentsList = document.getElementById("contents-list");
 const sourceViewer = document.getElementById("source-viewer");
+const backToContentsButton = document.getElementById("back-to-contents");
 const sourceHeading = document.getElementById("source-heading");
 const sourceMeta = document.getElementById("source-meta");
 const pageSwitcher = document.getElementById("page-switcher");
@@ -251,8 +253,9 @@ function openSource(index, scrollIntoViewOnPhone) {
   sourceViewer.hidden = false;
   sourceHeading.textContent = source.section;
   sourceMeta.textContent = formatSourceFullCitation(source);
-  sourcePassage.textContent = source.passage;
+  sourcePassage.textContent = source.passage || "";
   if (passageBox) {
+    passageBox.hidden = !source.passage;
     passageBox.open = false;
   }
 
@@ -436,6 +439,91 @@ input.addEventListener("keydown", (event) => {
   }
 });
 
+function openContentsSection(entry) {
+  Array.from(sourceButtonsEl.querySelectorAll("button")).forEach((btn) => {
+    btn.setAttribute("aria-pressed", "false");
+  });
+
+  const synthetic = {
+    section: entry.section,
+    printed_pages: entry.printed_pages || [],
+    pdf_pages: entry.pdf_pages || [],
+    passage: "",
+    highlights: [],
+  };
+
+  sourceEmpty.hidden = true;
+  sourceViewer.hidden = false;
+  sourceHeading.textContent = synthetic.section;
+  sourceMeta.textContent = formatSourceFullCitation(synthetic);
+  sourcePassage.textContent = "";
+  if (passageBox) {
+    passageBox.hidden = true;
+    passageBox.open = false;
+  }
+
+  pageSwitcher.replaceChildren();
+  if (synthetic.pdf_pages.length > 1) {
+    synthetic.pdf_pages.forEach((pdfPage, idx) => {
+      const printedPage = synthetic.printed_pages[idx] ?? pdfPage + 1;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "page-switch-btn";
+      btn.textContent = `p. ${printedPage} (PDF ${pdfPage})`;
+      btn.addEventListener("click", () => showPdfPage(synthetic, idx, false));
+      pageSwitcher.appendChild(btn);
+    });
+    pageSwitcher.hidden = false;
+  } else {
+    pageSwitcher.hidden = true;
+  }
+
+  if (synthetic.pdf_pages.length > 0) {
+    showPdfPage(synthetic, 0, false);
+  }
+
+  if (window.matchMedia("(max-width: 820px)").matches) {
+    sourceViewer.scrollIntoView({ behavior: "auto", block: "start" });
+  }
+}
+
+async function loadContents() {
+  try {
+    const response = await fetch("/api/contents");
+    if (!response.ok) {
+      return;
+    }
+    const data = await response.json();
+    const sections = Array.isArray(data.sections) ? data.sections : [];
+    contentsList.replaceChildren();
+    sections.forEach((entry) => {
+      const li = document.createElement("li");
+      li.className = "contents-item";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "contents-button";
+
+      const title = document.createElement("span");
+      title.textContent = entry.section;
+      const page = document.createElement("span");
+      page.className = "contents-page";
+      page.textContent = formatPageNumbers(entry.printed_pages, "p.", "pp.");
+
+      btn.appendChild(title);
+      btn.appendChild(page);
+      btn.addEventListener("click", () => openContentsSection(entry));
+      li.appendChild(btn);
+      contentsList.appendChild(li);
+    });
+  } catch {
+    contentsList.replaceChildren();
+  }
+}
+
+backToContentsButton.addEventListener("click", () => {
+  clearSourcePanel();
+});
+
 document.querySelectorAll(".example-button").forEach((button) => {
   button.addEventListener("click", () => {
     const question = button.dataset.question || "";
@@ -443,3 +531,5 @@ document.querySelectorAll(".example-button").forEach((button) => {
     submitQuestion(question);
   });
 });
+
+loadContents();
