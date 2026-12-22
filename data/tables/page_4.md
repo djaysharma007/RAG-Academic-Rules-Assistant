@@ -1,0 +1,6 @@
+| Program Add-On / Major Flexibility | No Major Flexibility | Major Flexibility Honors | Major Flexibility Honors through Research | Major Flexibility Honors through Innovation | Major Flexibility Honors through Experiential Learning |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| No Program Add-On | B.Tech. | B.Tech. (Honors) | B.Tech. (Honors through Research) | B.Tech. (Honors through Innovation) | B.Tech. (Honors through Experiential Learning) |
+| Program Add-On Specialization | B.Tech. with Specialization | B.Tech. (Honors) with Specialization | B.Tech. (Honors through Research) with Specialization | B.Tech. (Honors through innovation) with Specialization | B.Tech. (Honors through Experiential Learning) with Specialization |
+| Program Add-On Minor | B.Tech. with Minor | B.Tech. (Honors) with Minor | B.Tech. (Honors through Research) with Minor | B.Tech. (Honors through Innovation) with Minor | B.Tech. (Honors through Experiential Learning) with Minor |
+| Program Add-on Double Major | B.Tech. with Second Major | B.Tech. (Honors) with Second Major | B.Tech. (Honors through Research) with Second Major | B.Tech. (Honors through innovation) with Second Major | B.Tech. (Honors through Experiential Learning) with Second Major |

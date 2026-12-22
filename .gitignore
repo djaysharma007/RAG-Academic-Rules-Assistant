@@ -1,0 +1,29 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# PRD (local input, not committed)
+PRD Academic Rules Assistant.md
+PRD*.md
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Vector index and caches
+data/chroma/
+data/cache/
+data/pages/
+data/chunks.json
+data/bm25.pkl
+data/index/
+
+# OS / editor / logs
+.DS_Store
+Thumbs.db
+*.log
